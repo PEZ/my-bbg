@@ -158,10 +158,13 @@
         (System/exit 1)))))
 
 (defn build!
-  "Builds the graph of `repo`, the current directory by default."
+  "Builds the graph of `repo`, the current directory by default, and registers the repo when the
+  build succeeds, so the serving process serves it."
   [{:keys [repo]}]
-  (let [{:keys [exit]} (p/shell {:dir (str (fs/absolutize (or repo "."))) :continue true}
-                                "clojure-atlas" "build")]
+  (let [dir (str (fs/absolutize (or repo ".")))
+        {:keys [exit]} (p/shell {:dir dir :continue true} "clojure-atlas" "build")]
+    (when (zero? exit)
+      (println "clojure-atlas: registered" (register! dir)))
     (System/exit exit)))
 
 (defn exec! [{:keys [args opts]}]
