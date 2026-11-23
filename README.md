@@ -54,7 +54,7 @@ The tasks here are personal utilities — they may or may not be useful to anyon
 | `cursor-sync` | Export or install pinned Cursor extensions | Uses `extensions.txt` in Cursor’s User directory |
 | `loc` | Count lines of code (wraps `cloc`) | |
 | `bb-nrepl` | Start a Babashka nREPL server (random port) | Writes port to `./bb/.nrepl-port`; optional `--port <n>` |
-| `clojure-atlas` | Build [clojure-atlas](https://github.com/Bariscanates404/clojure-atlas) graphs, and keep one shared clojure-atlas server running for every repo your windows register | Needs the `clojure-atlas` CLI |
+| `clojure-atlas` | Build [clojure-atlas](https://github.com/Bariscanates404/clojure-atlas) graphs, and keep one shared clojure-atlas server running for every repo you have built | Needs the `clojure-atlas` CLI |
 
 ### mdq — Markdown Query Tool
 
@@ -114,14 +114,48 @@ Afaik, `bb` does not write an `.nrepl-port` that nREPL clients can use for knowi
 
 ### clojure-atlas
 
-[clojure-atlas](https://github.com/Bariscanates404/clojure-atlas) gives AI agents a structural map of a Clojure codebase, built with clj-kondo: callers, blast radius, map keys, tests, and more. Its `clojure-atlas serve` shares the graphs between all your agent sessions over local HTTP (I often have 10–15 sessions open), and picks up a rebuilt graph without restarting them. It serves the repos you name when it starts, though, and I open projects in several VS Code windows at different times. This task fills that gap.
+[clojure-atlas](https://github.com/Bariscanates404/clojure-atlas) gives AI agents a structural map of a Clojure codebase, built with clj-kondo: callers, blast radius, map keys, tests, and more. Its `clojure-atlas serve` shares the graphs between all your agent sessions over local HTTP (I often have 10–15 sessions open), and picks up a rebuilt graph without restarting them. It serves the repos you name when it starts, though, and I build graphs for different projects at different times. This task fills that gap.
 
 ```sh
 bbg clojure-atlas build --repo ~/Projects/my-app
-bbg clojure-atlas serve --repo ~/Projects/my-app
+bbg clojure-atlas serve
 ```
 
-`build` writes the graph to `<repo>/.clojure-atlas/graph.json.gz`. Without `--repo` it builds the current directory. `serve --repo` adds the repo to a registry of repos to serve, and then makes sure one `clojure-atlas serve` runs on `127.0.0.1:7979` (or `--port <n>`) with all of them. Run it in several places at once, such as a VS Code task in each window. The one that holds the port starts clojure-atlas again when another window registers a new repo. The others stand by, and take over when it stops.
+`build` writes the graph to `<repo>/.clojure-atlas/graph.json.gz`, and adds the repo to a registry of repos to serve. Without `--repo` it builds the current directory. `serve` makes sure one `clojure-atlas serve` runs on `127.0.0.1:7979` (or `--port <n>`) with every registered repo, and starts it again when the registry changes. (`serve --repo` registers a repo without building it.) You can run `serve` in several places at once. The one that holds the port does the serving, and the others stand by and take over if it stops.
+
+I run `serve` as a macOS launch agent, so the server is up from login and comes back if it dies. A plist like this in `~/Library/LaunchAgents/` does it, with your own paths and a `PATH` that reaches `bb`, `bbg` and `clojure-atlas`:
+
+```xml
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
+<plist version="1.0">
+<dict>
+  <key>Label</key>
+  <string>local.clojure-atlas</string>
+  <key>ProgramArguments</key>
+  <array>
+    <string>/Users/you/bin/bbg</string>
+    <string>clojure-atlas</string>
+    <string>serve</string>
+  </array>
+  <key>EnvironmentVariables</key>
+  <dict>
+    <key>PATH</key>
+    <string>/Users/you/bin:/opt/homebrew/bin:/usr/bin:/bin</string>
+  </dict>
+  <key>RunAtLoad</key>
+  <true/>
+  <key>KeepAlive</key>
+  <true/>
+  <key>StandardOutPath</key>
+  <string>/Users/you/Library/Logs/clojure-atlas.log</string>
+  <key>StandardErrorPath</key>
+  <string>/Users/you/Library/Logs/clojure-atlas.log</string>
+</dict>
+</plist>
+```
+
+Load it with `launchctl bootstrap gui/$(id -u) ~/Library/LaunchAgents/local.clojure-atlas.plist`. After that, building a repo is all it takes for its graph to be served.
 
 An MCP client reaches a repo's graph at `http://127.0.0.1:7979/mcp?repo=<absolute repo path>`, with the bearer token clojure-atlas keeps in `~/.cache/clojure-atlas/http-token`. `bbg clojure-atlas headers` prints that header as JSON, which is what Claude Code's `headersHelper` wants, so a project's `.mcp.json` can wire it without the token in the file:
 
