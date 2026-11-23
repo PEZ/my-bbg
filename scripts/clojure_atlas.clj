@@ -11,7 +11,8 @@
 
 (def cli-spec
   {:coerce {:repo :string
-            :port :long}})
+            :port :long
+            :label :string}})
 
 (def default-port 7979)
 
@@ -146,6 +147,82 @@
           (Thread/sleep 2000)
           (recur true)))))
 
+;; The launch agent: macOS runs serve from login, and starts it again when it stops
+
+(defn agent-label
+  "The launch agent's label for the user named `user`."
+  [user]
+  (str "com." user ".clojure-atlas"))
+
+(defn agent-path
+  "The PATH the launch agent runs with: the folders in `dirs`, then the system's own."
+  [dirs]
+  (str/join ":" (distinct (concat dirs ["/usr/bin" "/bin" "/usr/sbin" "/sbin"]))))
+
+(defn agent-plist
+  "The launch agent plist that runs `bbg` clojure-atlas serve with `path` as its PATH, and logs
+  to `log-dir`."
+  [{:keys [label bbg path log-dir]}]
+  (let [string #(str "<string>" (str/escape % {\& "&amp;" \< "&lt;" \> "&gt;"}) "</string>")
+        log (fn [stream] (string (str (fs/path log-dir (str "clojure-atlas." stream ".log")))))]
+    (str/join
+     "\n"
+     ["<?xml version=\"1.0\" encoding=\"UTF-8\"?>"
+      "<!DOCTYPE plist PUBLIC \"-//Apple//DTD PLIST 1.0//EN\" \"http://www.apple.com/DTDs/PropertyList-1.0.dtd\">"
+      "<plist version=\"1.0\">"
+      "<dict>"
+      "  <key>Label</key>" (str "  " (string label))
+      "  <key>ProgramArguments</key>"
+      "  <array>"
+      (str "    " (string bbg))
+      (str "    " (string "clojure-atlas"))
+      (str "    " (string "serve"))
+      "  </array>"
+      "  <key>EnvironmentVariables</key>"
+      "  <dict>"
+      "    <key>PATH</key>" (str "    " (string path))
+      "  </dict>"
+      "  <key>RunAtLoad</key>" "  <true/>"
+      "  <key>KeepAlive</key>" "  <true/>"
+      "  <key>ThrottleInterval</key>" "  <integer>30</integer>"
+      "  <key>StandardOutPath</key>" (str "  " (log "out"))
+      "  <key>StandardErrorPath</key>" (str "  " (log "err"))
+      "</dict>"
+      "</plist>"
+      ""])))
+
+(defn- agent-loaded? [target]
+  (zero? (:exit (p/sh "launchctl" "print" target))))
+
+(defn install-agent!
+  "Writes the launch agent that runs `bbg clojure-atlas serve` from login, and loads it in place of
+  an agent already loaded with the same label."
+  [{:keys [label]}]
+  (let [label (or label (agent-label (System/getProperty "user.name")))
+        commands (into {} (map (juxt identity #(some-> (fs/which %) str)))
+                       ["bbg" "bb" "clojure-atlas" "node"])
+        missing (keep (fn [[command file]] (when-not file command)) commands)]
+    (when (seq missing)
+      (binding [*out* *err*]
+        (println "clojure-atlas: not on PATH:" (str/join ", " missing))
+        (System/exit 1)))
+    (let [plist (str (fs/path (fs/home) "Library" "LaunchAgents" (str label ".plist")))
+          domain (str "gui/" (str/trim (:out (p/sh "id" "-u"))))
+          target (str domain "/" label)]
+      (fs/create-dirs (fs/parent plist))
+      (spit plist (agent-plist {:label label
+                                :bbg (commands "bbg")
+                                :path (agent-path (map (comp str fs/parent) (vals commands)))
+                                :log-dir (str (fs/path (fs/home) "Library" "Logs"))}))
+      (when (agent-loaded? target)
+        (p/sh "launchctl" "bootout" target)
+        (loop [tries 20]
+          (when (and (pos? tries) (agent-loaded? target))
+            (Thread/sleep 500)
+            (recur (dec tries)))))
+      (p/shell "launchctl" "bootstrap" domain plist)
+      (println "clojure-atlas: installed" plist "and loaded" label))))
+
 (defn headers!
   "Prints the Authorization header MCP clients send, as JSON, for a client setting such as Claude
   Code's headersHelper."
@@ -172,8 +249,10 @@
     "build" (build! opts)
     "serve" (serve! opts)
     "headers" (headers!)
+    "install-agent" (install-agent! opts)
     (do (println "Usage: bbg clojure-atlas build [--repo DIR]")
         (println "       bbg clojure-atlas serve [--repo DIR] [--port 7979]")
+        (println "       bbg clojure-atlas install-agent [--label LABEL]")
         (println "       bbg clojure-atlas headers")
         (println "MCP clients connect to http://127.0.0.1:<port>/mcp?repo=<absolute repo path>,")
         (println "sending the Authorization header that `headers` prints."))))

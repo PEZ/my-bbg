@@ -123,39 +123,13 @@ bbg clojure-atlas serve
 
 `build` writes the graph to `<repo>/.clojure-atlas/graph.json.gz`, and adds the repo to a registry of repos to serve. Without `--repo` it builds the current directory. `serve` makes sure one `clojure-atlas serve` runs on `127.0.0.1:7979` (or `--port <n>`) with every registered repo, and starts it again when the registry changes. (`serve --repo` registers a repo without building it.) You can run `serve` in several places at once. The one that holds the port does the serving, and the others stand by and take over if it stops.
 
-I run `serve` as a macOS launch agent, so the server is up from login and comes back if it dies. A plist like this in `~/Library/LaunchAgents/` does it, with your own paths and a `PATH` that reaches `bb`, `bbg` and `clojure-atlas`:
+I run `serve` as a macOS launch agent, so the server is up from login and comes back if it dies:
 
-```xml
-<?xml version="1.0" encoding="UTF-8"?>
-<!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
-<plist version="1.0">
-<dict>
-  <key>Label</key>
-  <string>local.clojure-atlas</string>
-  <key>ProgramArguments</key>
-  <array>
-    <string>/Users/you/bin/bbg</string>
-    <string>clojure-atlas</string>
-    <string>serve</string>
-  </array>
-  <key>EnvironmentVariables</key>
-  <dict>
-    <key>PATH</key>
-    <string>/Users/you/bin:/opt/homebrew/bin:/usr/bin:/bin</string>
-  </dict>
-  <key>RunAtLoad</key>
-  <true/>
-  <key>KeepAlive</key>
-  <true/>
-  <key>StandardOutPath</key>
-  <string>/Users/you/Library/Logs/clojure-atlas.log</string>
-  <key>StandardErrorPath</key>
-  <string>/Users/you/Library/Logs/clojure-atlas.log</string>
-</dict>
-</plist>
+```sh
+bbg clojure-atlas install-agent
 ```
 
-Load it with `launchctl bootstrap gui/$(id -u) ~/Library/LaunchAgents/local.clojure-atlas.plist`. After that, building a repo is all it takes for its graph to be served.
+That writes `~/Library/LaunchAgents/com.<you>.clojure-atlas.plist` (or `--label <label>`), with a `PATH` that reaches `bbg`, `bb`, `clojure-atlas` and `node` where they are on yours, and loads it. Run it again after you move any of them, and it replaces the agent. The server logs to `~/Library/Logs/clojure-atlas.out.log` and `clojure-atlas.err.log`. After that, building a repo is all it takes for its graph to be served.
 
 An MCP client reaches a repo's graph at `http://127.0.0.1:7979/mcp?repo=<absolute repo path>`, with the bearer token clojure-atlas keeps in `~/.cache/clojure-atlas/http-token`. `bbg clojure-atlas headers` prints that header as JSON, which is what Claude Code's `headersHelper` wants, so a project's `.mcp.json` can wire it without the token in the file:
 

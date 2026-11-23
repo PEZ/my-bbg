@@ -42,7 +42,7 @@
        :task (deps-clj-as-clojure/exec! (cli/parse-opts *command-line-args*
                                                         deps-clj-as-clojure/cli-spec))}
 
-  clojure-atlas {:doc "Build a repo's clojure-atlas graph, serve the registered graphs over MCP HTTP, or print the header MCP clients send [build [--repo DIR] | serve [--repo DIR] [--port 7979] | headers]"
+  clojure-atlas {:doc "Build a repo's clojure-atlas graph, serve the registered graphs over MCP HTTP, install a launch agent that serves them from login, or print the header MCP clients send [build [--repo DIR] | serve [--repo DIR] [--port 7979] | install-agent [--label LABEL] | headers]"
                  :task (clojure-atlas/exec! (cli/parse-args *command-line-args*
                                                             clojure-atlas/cli-spec))}
 
