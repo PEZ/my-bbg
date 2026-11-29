@@ -4,6 +4,8 @@ Personal dev-environment utilities available from any directory, powered by [Bab
 
 This is also a recipe for building your own global task system with Babashka. The harness is tiny — a shell wrapper, a [bb.edn](bb.edn) with thin task definitions, and implementation modules in [scripts/](scripts/). Copy or be inspired by the pattern if it looks interesting. Delete any tasks that don't seem relevant to your workflows.
 
+The **bbg** skill, in the babashka plugin of [awesome-backseat-driver](https://github.com/BetterThanTomorrow/awesome-backseat-driver), teaches an agent this recipe, from setting it up from scratch to `bb-nrepl` and the worktree commands.
+
 ## How It Works
 
 It's basically this, from @borkdude: https://clojureverse.org/t/help-utilizing-babashka-tasks-globally/8026/2
@@ -31,7 +33,6 @@ bb.edn               # Thin task wrappers → scripts/
 scripts/             # Task implementation modules
   mdq/               # mdq sub-project (Markdown query tool)
 completions.zsh      # Zsh tab completions
-AGENTS.md            # AI agent configuration
 test/                # Unit and E2E tests
 dev/
   test-specs/        # TOML-based E2E test specifications
@@ -55,6 +56,9 @@ The tasks here are personal utilities — they may or may not be useful to anyon
 | `loc` | Count lines of code (wraps `cloc`) | |
 | `bb-nrepl` | Start a Babashka nREPL server (random port) | Writes port to `./bb/.nrepl-port`; optional `--port <n>` |
 | `clojure-atlas` | Build [clojure-atlas](https://github.com/Bariscanates404/clojure-atlas) graphs, and keep one shared clojure-atlas server running for every repo you have built | Needs the `clojure-atlas` CLI |
+| `worktree` | Prepare, list, stop and remove the worktrees a project's `worktrees.edn` describes | A library in [lib/worktrees](lib/worktrees); the **bbg** skill guides a project's setup |
+| `lock` | Run a command in a checkout, one run at a time across a project's checkouts | Part of the worktree library |
+| `claim` | Take or release a claim on a resource a project's checkouts share | Part of the worktree library |
 
 ### mdq — Markdown Query Tool
 
@@ -110,7 +114,7 @@ Use `--file PATH` for another manifest and `--cursor PATH` for another Cursor ex
 
 ### bb-nrepl
 
-Afaik, `bb` does not write an `.nrepl-port` that nREPL clients can use for knowing where to connect. `bbg bb-nrepl` exists to fix that. If you are a [Calva](https://calva.io) user, by defaul, Calva will look for Babashka's port file in `<project-root>/bb/.nrepl`, so that's where this task puts it. (Albeit, if you are using Calva Jack-in to start and connect the Babashka repl, you don't need this task, Calva will figure out the port anyway.)
+Afaik, `bb` does not write an `.nrepl-port` that nREPL clients can use for knowing where to connect. `bbg bb-nrepl` exists to fix that. If you are a [Calva](https://calva.io) user, by defaul, Calva will look for Babashka's port file in `<project-root>/bb/.nrepl-port`, so that's where this task puts it. (Albeit, if you are using Calva Jack-in to start and connect the Babashka repl, you don't need this task, Calva will figure out the port anyway.)
 
 ### clojure-atlas
 
@@ -171,7 +175,7 @@ Run the Cursor sync tests in the connected REPL:
 
 ### Agent Configuration
 
-[AGENTS.md](AGENTS.md) configures AI agents working in this workspace to use the `babashka` and `babashka-tasks` skills, and to prefer interactive programming via the REPL. The mdq sub-project has its own [scripts/mdq/AGENTS.md](scripts/mdq/AGENTS.md) with pipeline architecture, selector reference, and function contracts.
+The mdq sub-project has an [AGENTS.md](scripts/mdq/AGENTS.md) for AI agents, with pipeline architecture, selector reference, and function contracts.
 
 ## Sponsor my open source work ♥️
 
