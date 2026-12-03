@@ -59,6 +59,7 @@ The tasks here are personal utilities — they may or may not be useful to anyon
 | `worktree` | Prepare, list, stop and remove the worktrees a project's `worktrees.edn` describes | A library in [lib/worktrees](lib/worktrees); the **bbg** skill guides a project's setup |
 | `lock` | Run a command in a checkout, one run at a time across a project's checkouts | Part of the worktree library |
 | `claim` | Take or release a claim on a resource a project's checkouts share | Part of the worktree library |
+| `ssh` | Run ssh when the connection goes to a host on the local network: no gateway, VPN tunnel, jump host or proxy command on the way | Takes ssh's own arguments. Lets a command guard block plain ssh for agents. rsync uses it with `rsync -e 'bbg ssh'` |
 
 ### mdq — Markdown Query Tool
 
