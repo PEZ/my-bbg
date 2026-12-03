@@ -19,7 +19,7 @@
              grok-bot-sync
              idea-inbox-backup
              netlify-read
-             ssh-lan
+             ssh
              skills-sync
              watch
              [bbg.worktree]
@@ -87,8 +87,8 @@
   netlify-read {:doc "Run read-only Netlify API operations <operation> [--data <json>] [--list]"
                 :task (netlify-read/exec! *command-line-args*)}
 
-  ssh-lan {:doc "Run ssh when the connection goes to a host on the local network <ssh arguments>"
-           :task (ssh-lan/exec! *command-line-args*)}
+  ssh {:doc "Run ssh when the connection goes to a host on the local network <ssh arguments>"
+       :task (ssh/exec! *command-line-args*)}
 
 
 
@@ -99,9 +99,9 @@
                                         mdq-e2e-test/cli-spec))}
 
   -bbg:test:unit {:doc "Run tests"
-                  :task (do (require 'mdq-test 'cursor-sync-test 'netlify-read-test 'ssh-lan-test 'clojure-atlas-test
+                  :task (do (require 'mdq-test 'cursor-sync-test 'netlify-read-test 'ssh-test 'clojure-atlas-test
                                      'bbg.worktree.config-test 'bbg.worktree-test 'bbg.lock-test 'bbg.claim-test :reload)
-                            (let [{:keys [fail error]} (clojure.test/run-tests 'mdq-test 'cursor-sync-test 'netlify-read-test 'ssh-lan-test 'clojure-atlas-test
+                            (let [{:keys [fail error]} (clojure.test/run-tests 'mdq-test 'cursor-sync-test 'netlify-read-test 'ssh-test 'clojure-atlas-test
                                                                                'bbg.worktree.config-test 'bbg.worktree-test 'bbg.lock-test 'bbg.claim-test)]
                               (System/exit (if (zero? (+ fail error)) 0 1))))}
 

@@ -1,4 +1,4 @@
-(ns ssh-lan
+(ns ssh
   "Runs ssh when the connection goes to a host on the local network."
   (:require [babashka.process :as p]
             [clojure.string :as str]))
@@ -48,17 +48,17 @@
     :else "without a route on the local network"))
 
 (defn refusal
-  "The reason ssh-lan refuses `connection`, or nil when it goes to a host on the local network."
+  "The reason bbg ssh refuses `connection`, or nil when it goes to a host on the local network."
   [{:connection/keys [host proxy-jump proxy-command addresses]}]
   (let [outside (remove (fn [{:address/keys [link-local? route]}]
                           (or link-local? (local-route? route)))
                         addresses)]
     (cond
-      proxy-jump (str "ssh-lan refuses " host ": the connection goes through the jump host " proxy-jump ".")
-      proxy-command (str "ssh-lan refuses " host ": the connection goes through the proxy command " proxy-command ".")
-      (empty? addresses) (str "ssh-lan can't resolve " host ".")
+      proxy-jump (str "bbg ssh refuses " host ": the connection goes through the jump host " proxy-jump ".")
+      proxy-command (str "bbg ssh refuses " host ": the connection goes through the proxy command " proxy-command ".")
+      (empty? addresses) (str "bbg ssh can't resolve " host ".")
       (seq outside) (let [{:address/keys [ip route]} (first outside)]
-                      (str "ssh-lan refuses " host ": " ip " is reached " (route-reason route)
+                      (str "bbg ssh refuses " host ": " ip " is reached " (route-reason route)
                            ", so it isn't on the local network.")))))
 
 (defn- route-text

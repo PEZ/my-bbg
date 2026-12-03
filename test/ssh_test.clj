@@ -1,6 +1,6 @@
-(ns ssh-lan-test
+(ns ssh-test
   (:require [clojure.test :refer [deftest is]]
-            [ssh-lan :as sut]))
+            [ssh :as sut]))
 
 (def ^:private gateway-route-text
   "   route to: 8.8.8.8\ndestination: default\n       mask: default\n    gateway: 192.168.1.1\n  interface: en0\n      flags: <UP,GATEWAY,DONE,STATIC,PRCLONING,GLOBAL>\n recvpipe  sendpipe  ssthresh  rtt,msec    rttvar  hopcount      mtu     expire\n       0         0         0         0         0         0      1500         0 \n")
@@ -56,7 +56,7 @@
                           :connection/addresses [lan-address
                                                  {:address/ip "fe80::1%14" :address/link-local? true}]}))
       "A host with only local addresses is let through")
-  (is (= "ssh-lan refuses evil.com: 8.8.8.8 is reached through the gateway 192.168.1.1, so it isn't on the local network."
+  (is (= "bbg ssh refuses evil.com: 8.8.8.8 is reached through the gateway 192.168.1.1, so it isn't on the local network."
          (sut/refusal {:connection/host "evil.com"
                        :connection/addresses [{:address/ip "8.8.8.8" :address/route (sut/parse-route gateway-route-text)}]}))
       "A host behind the gateway is refused")
@@ -64,21 +64,21 @@
                            :connection/addresses [lan-address
                                                   {:address/ip "8.8.8.8" :address/route (sut/parse-route gateway-route-text)}]}))
       "One address outside is enough to refuse")
-  (is (= "ssh-lan refuses tail: 100.101.102.103 is reached through the tunnel interface utun3, so it isn't on the local network."
+  (is (= "bbg ssh refuses tail: 100.101.102.103 is reached through the tunnel interface utun3, so it isn't on the local network."
          (sut/refusal {:connection/host "tail"
                        :connection/addresses [{:address/ip "100.101.102.103"
                                                :address/route {:route/interface "utun3" :route/flags #{"UP" "DONE"}}}]}))
       "A host through a VPN tunnel is refused")
-  (is (= "ssh-lan refuses laptop.local: the connection goes through the jump host jump.example.com."
+  (is (= "bbg ssh refuses laptop.local: the connection goes through the jump host jump.example.com."
          (sut/refusal {:connection/host "laptop.local"
                        :connection/proxy-jump "jump.example.com"
                        :connection/addresses [lan-address]}))
       "A jump host is refused, also in front of a local host")
-  (is (= "ssh-lan refuses orb: the connection goes through the proxy command nc evil.com 22."
+  (is (= "bbg ssh refuses orb: the connection goes through the proxy command nc evil.com 22."
          (sut/refusal {:connection/host "orb"
                        :connection/proxy-command "nc evil.com 22"
                        :connection/addresses [lan-address]}))
       "A proxy command is refused, also in front of a local host")
-  (is (= "ssh-lan can't resolve nowhere.local."
+  (is (= "bbg ssh can't resolve nowhere.local."
          (sut/refusal {:connection/host "nowhere.local" :connection/addresses []}))
       "A host that doesn't resolve is refused"))
