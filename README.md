@@ -25,20 +25,35 @@ Source [completions.zsh](completions.zsh) in your `.zshrc` to get tab completion
 source ~/.config/bbg/completions.zsh
 ```
 
+### Using these tasks from your own bbg
+
+You can also keep a bbg of your own and take tasks from this one, without copying them. Clone this repo, and add the clone as a dep in your bbg's `bb.edn`. Its [deps.edn](deps.edn) brings the modules, mdq, the worktree library and what they need. Then your tasks can call them:
+
+```clojure
+{:deps {pez/my-bbg {:local/root "/Users/you/path/to/my-bbg"}}
+ :tasks {mdq {:doc "Query Markdown (jq for Markdown)"
+              :requires ([mdq])
+              :task (mdq/exec! *command-line-args*)}}}
+```
+
+If you use the `watch` module, for test watchers, declare its pod in your `bb.edn` as well: `:pods {org.babashka/fswatcher {:version "0.0.7"}}`.
+
 ## Structure
 
 ```
 bbg                  # Wrapper script (symlinked from ~/bin/bbg)
 bb.edn               # Thin task wrappers → scripts/
+deps.edn             # Paths and deps, so another bbg can use the modules
 scripts/             # Task implementation modules
   mdq/               # mdq sub-project (Markdown query tool)
+lib/worktrees/       # The worktree library, behind worktree, lock and claim
 completions.zsh      # Zsh tab completions
 test/                # Unit and E2E tests
 dev/
   test-specs/        # TOML-based E2E test specifications
     md_cases/        # Upstream specs (cached from yshavit/mdq)
     local/           # bbg-specific specs
-  docs/              # Research and design notes
+LICENSE              # MIT
 ```
 
 ## Tasks
@@ -50,8 +65,7 @@ The tasks here are personal utilities — they may or may not be useful to anyon
 | `mdq` | Query/transform Markdown documents (jq for Markdown, faithful port of [mdq](https://github.com/yshavit/mdq)) | `bb` needs to be from commit `44d1c0d` or later (`bbg bb` shows status) |
 | `bb` | Manage Babashka binaries — download, switch between versions | Relies on `gh` |
 | `clj` | Switch between deps-clj and Homebrew Clojure installations | |
-| `java` | Get help with switching beteen Java mejor versions via SDKMAN | |
-| `config` | Commit and push dotfile/config repos | |
+| `java` | Get help with switching between Java major versions via SDKMAN | |
 | `cursor-sync` | Export or install pinned Cursor extensions | Uses `extensions.txt` in Cursor’s User directory |
 | `loc` | Count lines of code (wraps `cloc`) | |
 | `bb-nrepl` | Start a Babashka nREPL server (random port) | Writes port to `./bb/.nrepl-port`; optional `--port <n>` |
@@ -59,7 +73,6 @@ The tasks here are personal utilities — they may or may not be useful to anyon
 | `worktree` | Prepare, list, stop and remove the worktrees a project's `worktrees.edn` describes | A library in [lib/worktrees](lib/worktrees); the **bbg** skill guides a project's setup |
 | `lock` | Run a command in a checkout, one run at a time across a project's checkouts | Part of the worktree library |
 | `claim` | Take or release a claim on a resource a project's checkouts share | Part of the worktree library |
-| `ssh` | Run ssh when the connection goes to a host on the local network: no gateway, VPN tunnel, jump host or proxy command on the way | Takes ssh's own arguments. Lets a command guard block plain ssh for agents. rsync uses it with `rsync -e 'bbg ssh'` |
 
 ### mdq — Markdown Query Tool
 
@@ -154,18 +167,20 @@ There are some hidden tasks to aid in development of tasks and bbg:
 
 | Task | What it does | Notes |
 |------|-------------|-------|
-| `-bbg:test:unit` | Run unit tests | `mdq`, `cursor-sync`, and `clojure-atlas` |
+| `-bbg:test:unit` | Run unit tests | `mdq`, `cursor-sync`, `clojure-atlas`, and the worktree library |
 | `-bbg:test:e2e` | Run E2E tests against TOML spec files | Only `mdq` for now |
+| `-bbg:test:worktrees` | Run the worktree, lock and claim commands in scratch projects, with real git and processes | |
 | `-bbg:watch:unit` | Auto-rerun unit tests on file changes | |
 | `-bbg:watch:e2e` | Auto-rerun E2E tests on file changes | |
 
 ### Testing
 
-- **Unit tests** (`bb -bbg:test:unit`) — `clojure.test` tests for mdq, cursor-sync, and clojure-atlas
+- **Unit tests** (`bb -bbg:test:unit`) — `clojure.test` tests for mdq, cursor-sync, clojure-atlas, and the worktree library
 - **E2E tests** (`bb -bbg:test:e2e`) — Runs mdq against TOML spec files that define input markdown, CLI args, and expected output
-- **Watch tasks** — `bb -bbg:watch:unit` and `bb -bbg:watch:e2e` rerun on changes to `scripts/`, `test/`, and (for E2E) `dev/test-specs/`
+- **Worktree tests** (`bb -bbg:test:worktrees`) — Runs the worktree, lock and claim commands in scratch projects
+- **Watch tasks** — `bb -bbg:watch:unit` and `bb -bbg:watch:e2e` rerun on changes to `scripts/` and `test/`, and also `lib/` for unit tests and `dev/test-specs/` for E2E
 
-E2E specs live in [dev/test-specs/](dev/test-specs/). The [md_cases/](dev/test-specs/md_cases/) directory caches upstream specs from the Rust mdq project; [local/](dev/test-specs/local/) holds bbg-specific tests. Use `bb e2e-test --refresh` to re-download upstream specs.
+Run the tests from the repo's folder. E2E specs live in [dev/test-specs/](dev/test-specs/). The [md_cases/](dev/test-specs/md_cases/) directory caches upstream specs from the Rust mdq project; [local/](dev/test-specs/local/) holds bbg-specific tests. Use `bb -bbg:test:e2e --refresh` to re-download upstream specs.
 
 Run the Cursor sync tests in the connected REPL:
 
