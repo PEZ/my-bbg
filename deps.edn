@@ -1,0 +1,5 @@
+{:paths ["scripts" "scripts/mdq"]
+ :deps {org.babashka/cli {:mvn/version "0.2.23"}
+        bbg/worktrees {:local/root "lib/worktrees"}
+        instaparse/instaparse {:git/url "https://github.com/Engelberg/instaparse"
+                               :git/sha "08a3580c9deab63727bfe11b1475d90d6147a3fe"}}}
