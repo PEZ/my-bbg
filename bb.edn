@@ -4,8 +4,6 @@
  :tasks
  {:requires ([babashka.cli :as cli]
              bb-man
-             clojure-atlas
-             cursor-sync
              deps-clj-as-clojure
              java-version
              loc
@@ -25,13 +23,6 @@
   clj {:doc "Manage clojure installs"
        :task (deps-clj-as-clojure/exec! (cli/parse-opts *command-line-args*
                                                         deps-clj-as-clojure/cli-spec))}
-
-  clojure-atlas {:doc "Build a repo's clojure-atlas graph, serve the registered graphs over MCP HTTP, install a launch agent that serves them from login, or print the header MCP clients send [build [--repo DIR] | serve [--repo DIR] [--port 7979] | install-agent [--label LABEL] | headers]"
-                 :task (clojure-atlas/exec! (cli/parse-args *command-line-args*
-                                                            clojure-atlas/cli-spec))}
-
-  cursor-sync {:doc "Export or import pinned Cursor extensions [--export | --import] [--apply]"
-               :task (cursor-sync/exec! *command-line-args*)}
 
   java {:doc "Manage Java versions"
         :task (java-version/exec! (cli/parse-opts *command-line-args*
@@ -61,9 +52,9 @@
                                         mdq-e2e-test/cli-spec))}
 
   -bbg:test:unit {:doc "Run tests"
-                  :task (do (require 'mdq-test 'cursor-sync-test 'clojure-atlas-test
+                  :task (do (require 'mdq-test
                                      'bbg.worktree.config-test 'bbg.worktree-test 'bbg.lock-test 'bbg.claim-test :reload)
-                            (let [{:keys [fail error]} (clojure.test/run-tests 'mdq-test 'cursor-sync-test 'clojure-atlas-test
+                            (let [{:keys [fail error]} (clojure.test/run-tests 'mdq-test
                                                                                'bbg.worktree.config-test 'bbg.worktree-test 'bbg.lock-test 'bbg.claim-test)]
                               (System/exit (if (zero? (+ fail error)) 0 1))))}
 
@@ -81,8 +72,6 @@
                      :task (let [task-specs {"bb"        bb-man/cli-spec
                                              "bb-nrepl"  bb-nrepl/cli-spec
                                              "clj"       deps-clj-as-clojure/cli-spec
-                                             "clojure-atlas" clojure-atlas/cli-spec
-                                             "cursor-sync" cursor-sync/cli-spec
                                              "java"      java-version/cli-spec
                                              "mdq"       mdq/cli-spec
                                              "worktree"  bbg.worktree/cli-spec
