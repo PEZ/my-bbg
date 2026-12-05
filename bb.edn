@@ -6,21 +6,13 @@
  :pods {org.babashka/fswatcher {:version "0.0.7"}}
  :tasks
  {:requires ([babashka.cli :as cli]
-             assoc-exts
              bb-man
              clojure-atlas
-             config-save
              cursor-sync
              deps-clj-as-clojure
              java-version
              loc
-             named-du
              bb-nrepl
-             grok-bot-sync
-             idea-inbox-backup
-             netlify-read
-             ssh
-             skills-sync
              watch
              [bbg.worktree]
              [bbg.lock]
@@ -28,12 +20,6 @@
 
   loc {:doc "Count lines of code [path...] (excludes generated files, markdown, vendor)"
        :task (loc/count! *command-line-args*)}
-
-  named-du {:doc "Disk usage for named dirs [name...] [--root DIR] [--limit N] [--edn] (default root ~/Projects)"
-            :task (named-du/report! *command-line-args*)}
-
-  assoc-exts {:doc "Promote an app for coding extensions [app] [exts] [--force] [--dry-run] [--list]"
-              :task (assoc-exts/exec! *command-line-args*)}
 
   bb {:doc "Manage bb binary [--download <ref> | --use <ref> | --unuse]"
       :task (bb-man/exec! (cli/parse-opts *command-line-args*
@@ -46,10 +32,6 @@
   clojure-atlas {:doc "Build a repo's clojure-atlas graph, serve the registered graphs over MCP HTTP, install a launch agent that serves them from login, or print the header MCP clients send [build [--repo DIR] | serve [--repo DIR] [--port 7979] | install-agent [--label LABEL] | headers]"
                  :task (clojure-atlas/exec! (cli/parse-args *command-line-args*
                                                             clojure-atlas/cli-spec))}
-
-  config {:doc "Manage config repos"
-          :task (config-save/exec! (cli/parse-opts *command-line-args*
-                                                   config-save/cli-spec))}
 
   cursor-sync {:doc "Export or import pinned Cursor extensions [--export | --import] [--apply]"
                :task (cursor-sync/exec! *command-line-args*)}
@@ -66,15 +48,6 @@
             :task (bb-nrepl/start! (cli/parse-opts *command-line-args*
                                                    bb-nrepl/cli-spec))}
 
-  grok-bot-sync {:doc "Lean-sync Calva projects for Grok Bot [--dry-run] [--projects a,b]"
-                 :task (grok-bot-sync/exec! *command-line-args*)}
-
-  idea-inbox-backup {:doc "Apply Grok Bot idea-inbox.bundle into ~/Projects/idea-inbox [--dry-run]"
-                     :task (idea-inbox-backup/exec! *command-line-args*)}
-
-  skills-sync {:doc "Symlink ~/.agents/skills + ~/.cursor/skills into ~/.claude/skills [--dry-run]"
-               :task (skills-sync/exec! *command-line-args*)}
-
   worktree {:doc "Prepare, list, stop and remove the worktrees a project's worktrees.edn describes [prepare|check|stop|remove|items|port|name|running|config]"
             :task (bbg.worktree/exec! *command-line-args*)}
 
@@ -84,14 +57,6 @@
   claim {:doc "Take or release a claim on a resource a project's checkouts share [take|release <resource> <who> [--worktree <name>] [--minutes 30]]"
          :task (System/exit (bbg.claim/exec! *command-line-args*))}
 
-  netlify-read {:doc "Run read-only Netlify API operations <operation> [--data <json>] [--list]"
-                :task (netlify-read/exec! *command-line-args*)}
-
-  ssh {:doc "Run ssh when the connection goes to a host on the local network <ssh arguments>"
-       :task (ssh/exec! *command-line-args*)}
-
-
-
   -bbg:test:e2e {:doc "Run E2E compatibility tests against Rust mdq specs"
                  :requires ([mdq-e2e-test])
                  :task (mdq-e2e-test/run-e2e!
@@ -99,9 +64,9 @@
                                         mdq-e2e-test/cli-spec))}
 
   -bbg:test:unit {:doc "Run tests"
-                  :task (do (require 'mdq-test 'cursor-sync-test 'netlify-read-test 'ssh-test 'clojure-atlas-test
+                  :task (do (require 'mdq-test 'cursor-sync-test 'clojure-atlas-test
                                      'bbg.worktree.config-test 'bbg.worktree-test 'bbg.lock-test 'bbg.claim-test :reload)
-                            (let [{:keys [fail error]} (clojure.test/run-tests 'mdq-test 'cursor-sync-test 'netlify-read-test 'ssh-test 'clojure-atlas-test
+                            (let [{:keys [fail error]} (clojure.test/run-tests 'mdq-test 'cursor-sync-test 'clojure-atlas-test
                                                                                'bbg.worktree.config-test 'bbg.worktree-test 'bbg.lock-test 'bbg.claim-test)]
                               (System/exit (if (zero? (+ fail error)) 0 1))))}
 
@@ -116,19 +81,13 @@
                                        {:extensions [".clj"]})}
 
   -bbg:task-options {:requires ([mdq])
-                     :task (let [task-specs {"assoc-exts" assoc-exts/cli-spec
-                                             "bb"        bb-man/cli-spec
+                     :task (let [task-specs {"bb"        bb-man/cli-spec
                                              "bb-nrepl"  bb-nrepl/cli-spec
                                              "clj"       deps-clj-as-clojure/cli-spec
                                              "clojure-atlas" clojure-atlas/cli-spec
-                                             "config"    config-save/cli-spec
                                              "cursor-sync" cursor-sync/cli-spec
                                              "java"      java-version/cli-spec
                                              "mdq"       mdq/cli-spec
-                                             "named-du"  named-du/cli-spec
-                                             "grok-bot-sync" grok-bot-sync/cli-spec
-                                             "idea-inbox-backup" idea-inbox-backup/cli-spec
-                                             "skills-sync" skills-sync/cli-spec
                                              "worktree"  bbg.worktree/cli-spec
                                              "lock"      bbg.lock/cli-spec
                                              "claim"     bbg.claim/cli-spec}]
